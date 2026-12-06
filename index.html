@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Agent Fleet · 本机中控台 v3</title>
+<style>
+:root{
+  --canvas:#0b1120;--surface:#111a2c;--elevated:#17243a;--surface-soft:#0e1728;
+  --border:#26344a;--border-strong:#364761;--text:#e6edf7;--secondary:#a4b1c6;--muted:#8290a8;
+  --accent:#60a5fa;--accent-strong:#3b82f6;--accent-soft:rgba(96,165,250,.12);
+  --success:#34d399;--success-soft:rgba(52,211,153,.11);--warning:#fbbf24;--warning-soft:rgba(251,191,36,.11);
+  --danger:#f87171;--danger-soft:rgba(248,113,113,.11);--info:#22d3ee;
+  --font:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"Cascadia Code",Consolas,monospace;--radius:12px;--control:8px;
+}
+*{box-sizing:border-box}html{background:var(--canvas)}body{margin:0;color:var(--text);font:14px/1.55 var(--font);background:var(--canvas) radial-gradient(1100px 400px at 78% -12%,rgba(59,130,246,.09),transparent 62%) no-repeat}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h1,h2,h3,p{margin:0}h1{font-size:24px;line-height:1.35;letter-spacing:-.02em}h2{font-size:16px;line-height:1.45}h3{font-size:14px;line-height:1.45}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+svg.icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.muted{color:var(--muted)}.secondary{color:var(--secondary)}.small{font-size:12px}.nowrap{white-space:nowrap}
+.app{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;z-index:40;height:100vh;display:flex;flex-direction:column;padding:22px 14px 16px;background:#0d1525;border-right:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:11px;padding:0 9px 22px}.brand-mark{position:relative;width:32px;height:32px;border:1px solid #4a678e;border-radius:9px;background:var(--accent-soft);flex:none}.brand-mark i{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--accent)}.brand-mark i:nth-child(1){left:7px;top:12px}.brand-mark i:nth-child(2){right:7px;top:7px}.brand-mark i:nth-child(3){right:7px;bottom:7px}.brand-mark:before,.brand-mark:after{content:"";position:absolute;left:12px;width:9px;height:1px;background:#7393bd;transform-origin:left}.brand-mark:before{top:14px;transform:rotate(-22deg)}.brand-mark:after{top:17px;transform:rotate(22deg)}
+.brand-name{font-weight:700;font-size:16px}.brand-version{font-size:12px;color:var(--muted);margin-top:1px}.nav-label{padding:8px 11px 7px;color:var(--muted);font-size:12px;letter-spacing:.1em;text-transform:uppercase}.nav{display:grid;gap:4px}
+.nav-btn{width:100%;min-height:42px;display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--secondary);text-align:left;position:relative}.nav-btn:hover{background:rgba(255,255,255,.035);color:var(--text)}.nav-btn.active{background:var(--accent-soft);border-color:rgba(96,165,250,.18);color:#cfe2ff}.nav-btn.active:before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}.nav-btn .count{margin-left:auto;padding:1px 7px;border-radius:10px;background:var(--danger-soft);color:var(--danger);font:600 12px var(--mono)}.nav-btn .soon{margin-left:auto;color:var(--muted);font-size:12px}
+.sidebar-foot{margin-top:auto;padding:14px 9px 0;border-top:1px solid var(--border)}.local-card{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-soft)}.local-row{display:flex;align-items:center;gap:8px;font-size:12px}.local-card p{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.55}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--success);display:inline-block;flex:none;box-shadow:0 0 0 3px rgba(52,211,153,.14),0 0 9px rgba(52,211,153,.55);animation:pulse-dot 2.4s ease-in-out infinite}.status-dot.warn{background:var(--warning);box-shadow:0 0 8px rgba(251,191,36,.4);animation:none}.status-dot.danger{background:var(--danger);box-shadow:0 0 8px rgba(248,113,113,.4);animation:none}.status-dot.idle{background:var(--muted);box-shadow:none;animation:none}
+.workspace{min-width:0}.topbar{position:sticky;top:0;z-index:30;min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 28px;background:rgba(11,17,32,.92);border-bottom:1px solid var(--border);backdrop-filter:blur(14px)}
+.page-context{min-width:0;display:flex;align-items:center;gap:10px}.breadcrumb{font-size:12px;color:var(--muted);margin-bottom:2px}.page-title{font-size:18px;font-weight:650;line-height:1.35}.top-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.freshness{display:flex;align-items:center;gap:8px;min-height:36px;padding:7px 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--secondary);font-size:12px}.freshness strong{color:var(--text);font-weight:600}.live-badge{margin-left:2px;padding:1px 6px;border-radius:4px;background:var(--success-soft);color:#8be5c2;font-size:10px;font-weight:650;letter-spacing:.4px}
+.btn{min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 12px;border:1px solid var(--border-strong);border-radius:var(--control);background:var(--elevated);color:var(--text);font-size:13px;font-weight:550;transition:background .15s,border-color .15s}.btn:hover{background:#1c2c46;border-color:#4b607f}.btn.primary{background:linear-gradient(180deg,#3b82f6,#2563eb);border-color:#3b82f6;color:#fff;box-shadow:0 1px 3px rgba(59,130,246,.3)}.btn.primary:hover{background:linear-gradient(180deg,#2563eb,#1d4ed8);border-color:#60a5fa}.btn.ghost{background:transparent}.btn.small-btn{min-height:30px;padding:4px 9px;font-size:12px}.btn:disabled{cursor:not-allowed;opacity:.5}.icon-btn{width:36px;padding:0}
+.mobile-menu{display:none}
+select,.input{min-height:36px;padding:7px 31px 7px 11px;border:1px solid var(--border-strong);border-radius:8px;background:var(--elevated);color:var(--text);font-size:13px}.input{padding-right:11px;width:100%}
+.content{width:min(100%,1600px);margin:0 auto;padding:22px 28px 40px}.page{display:none}.page.active{display:block}.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:4px 0 18px}.page-heading p{margin-top:5px;color:var(--secondary);font-size:13px}.heading-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.state-banner{display:flex;align-items:center;gap:11px;margin-bottom:18px;padding:12px 14px;border:1px solid rgba(251,191,36,.25);border-radius:10px;background:var(--warning-soft)}.state-banner .state-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:rgba(251,191,36,.12);color:var(--warning);flex:none}.state-banner .state-copy{flex:1;min-width:0}.state-banner strong{display:block;font-size:13px;color:#fde7ad}.state-banner p{color:#c7b785;font-size:12px;margin-top:2px}.state-banner .btn{flex:none}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.kpi{padding:17px 18px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);min-width:0}.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--secondary);font-size:12px}.kpi-top .icon{color:var(--muted);width:17px;height:17px}.kpi-value{margin-top:9px;font:650 28px/1.25 var(--mono);letter-spacing:-.035em;overflow-wrap:anywhere}.kpi-value .unit{font:500 14px var(--font);color:var(--secondary);letter-spacing:0}.kpi-foot{margin-top:7px;color:var(--muted);font-size:12px}.kpi-foot .good{color:var(--success)}.kpi-foot .bad{color:var(--danger)}
+.grid-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(290px,1fr);gap:18px;margin-bottom:18px}.card{min-width:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);overflow:hidden}.card-head{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border)}.card-head h2{display:flex;align-items:center;gap:8px}.card-head h2 .icon{color:var(--secondary);width:17px;height:17px}.card-head .meta{color:var(--muted);font-size:12px}.card-body{padding:16px}.card-body.flush{padding:0}.card-link{font-size:12px;white-space:nowrap}.card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;border-top:1px solid var(--border);color:var(--muted);font-size:12px}
+.table-wrap{width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}th{padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface-soft);color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.02em;white-space:nowrap}td{padding:12px 14px;border-bottom:1px solid rgba(38,52,74,.72);vertical-align:middle;font-size:13px}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:rgba(96,165,250,.035)}
+.agent-name{display:flex;align-items:center;gap:10px;min-width:130px}.agent-logo{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--border-strong);border-radius:8px;background:var(--elevated);font:650 12px var(--mono);color:#c6d8f2;flex:none}.agent-name strong{display:block;font-size:13px;font-weight:600}.agent-name span{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.badge{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:3px 8px;border:1px solid transparent;border-radius:6px;font-size:12px;white-space:nowrap}.badge.ok{background:var(--success-soft);color:#8be5c2;border-color:rgba(52,211,153,.16)}.badge.warn{background:var(--warning-soft);color:#f9d986;border-color:rgba(251,191,36,.17)}.badge.bad{background:var(--danger-soft);color:#fca5a5;border-color:rgba(248,113,113,.17)}.badge.neutral{background:rgba(130,144,168,.09);color:#a7b3c7;border-color:rgba(130,144,168,.15)}.badge.info{background:var(--accent-soft);color:#b8d5fa;border-color:rgba(96,165,250,.17)}
+.cell-sub{display:block;margin-top:3px;color:var(--muted);font-size:12px}.row-action{border:0;background:transparent;color:var(--accent);font-size:12px;padding:4px}.row-action:hover{text-decoration:underline}.session-row{cursor:pointer}
+.alert-list{display:grid}.alert-item{display:grid;grid-template-columns:32px minmax(0,1fr);gap:11px;padding:15px 16px;border-bottom:1px solid var(--border)}.alert-item:last-child{border-bottom:0}.alert-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:var(--warning-soft);color:var(--warning);flex:none}.alert-icon.high{background:var(--danger-soft);color:var(--danger)}.alert-icon.info{background:var(--accent-soft);color:var(--accent)}.alert-icon .icon{width:16px;height:16px}.alert-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}.alert-copy{margin-top:4px;color:var(--secondary);font-size:12px;line-height:1.6}.alert-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:12px}.alert-actions{display:flex;gap:10px;margin-top:9px}.text-btn{padding:0;border:0;background:transparent;color:var(--accent);font-size:12px}.text-btn:hover{text-decoration:underline}.text-btn.muted-btn{color:var(--muted)}
+.chart-summary{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}.chart-summary strong{font:650 24px var(--mono)}.chart-summary span{font-size:12px;color:var(--muted)}.chart{width:100%;height:auto;display:block}.chart text{fill:var(--muted);font:12px var(--font)}.chart .gridline{stroke:#26344a;stroke-width:1}.chart .area{fill:url(#areaFill)}.chart .line{fill:none;stroke:var(--accent);stroke-width:2.2}.chart .bar{fill:#3b82f6}.chart .threshold{stroke:var(--warning);stroke-width:1;stroke-dasharray:5 5}.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:12px}.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--accent);margin-right:6px}
+.usage-total{padding:4px 0 15px;border-bottom:1px solid var(--border)}.usage-total strong{display:block;font:650 26px var(--mono)}.usage-total span{color:var(--muted);font-size:12px}.usage-row{padding:13px 0;border-bottom:1px solid var(--border)}.usage-row:last-child{border-bottom:0}.usage-label{display:flex;justify-content:space-between;gap:8px;font-size:12px}.usage-label span:last-child{font-family:var(--mono);color:var(--secondary)}.bar-track{height:6px;margin-top:8px;border-radius:4px;background:#223047;overflow:hidden}.bar-track i{display:block;height:100%;border-radius:4px;background:var(--accent-strong)}.bar-track i.cyan{background:#22d3ee}.bar-track i.purple{background:#8b5cf6}.bar-track i.green{background:#34d399}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}.toolbar .spacer{flex:1}.filter-group{display:flex;gap:6px;flex-wrap:wrap}.filter-chip{min-height:32px;padding:5px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--secondary);font-size:12px}.filter-chip.active{background:var(--accent-soft);border-color:rgba(96,165,250,.32);color:#cfe2ff}
+.agent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.agent-card{padding:16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);min-width:0}.kpi,.agent-card{transition:border-color .18s,transform .18s}.kpi:hover,.agent-card:hover{border-color:var(--border-strong);transform:translateY(-1px)}@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:.5}}.agent-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.agent-card .agent-logo{width:36px;height:36px}.agent-card-status{margin-top:15px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.status-cell{padding:9px 8px;border-radius:8px;background:var(--surface-soft)}.status-cell label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.status-cell span{font-size:12px}.agent-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.removed-agent{display:flex;align-items:center;gap:12px;padding:12px;border:1px dashed var(--border-strong);border-radius:var(--radius);margin-bottom:10px;opacity:.82}.removed-agent:last-child{margin-bottom:0}.removed-agent>div:nth-child(2){display:flex;flex-direction:column;gap:2px;min-width:0}.removed-agent strong{font-size:13px;font-weight:600;color:var(--text)}.removed-agent span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.removed-agent .badge{margin-left:auto;flex:none}
+.tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:9px;background:var(--surface-soft);width:max-content;max-width:100%;overflow:auto}.tab{min-height:30px;padding:4px 12px;border:0;border-radius:6px;background:transparent;color:var(--secondary);font-size:12px;white-space:nowrap}.tab.active{background:var(--elevated);color:var(--text)}.tag{display:inline-flex;padding:2px 6px;border:1px solid var(--border);border-radius:5px;color:var(--secondary);font-size:12px}
+.empty{padding:46px 20px;text-align:center;color:var(--muted)}.empty .icon{width:28px;height:28px;margin-bottom:10px}.empty strong{display:block;color:var(--secondary);margin-bottom:5px}.empty p{font-size:12px}
+.callout{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid rgba(96,165,250,.25);border-radius:var(--radius);background:var(--accent-soft);margin-bottom:18px}.callout .icon{color:var(--accent);margin-top:2px;flex:none}.callout strong{display:block;font-size:14px}.callout p{margin-top:4px;color:#b2c7e5;font-size:12px;line-height:1.65}.three-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}.info-card{padding:16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);min-width:0}.info-card h3{display:flex;align-items:center;gap:8px;margin-bottom:10px}.info-card h3 .icon{color:var(--accent);width:16px;height:16px}.info-card p,.info-card li{color:var(--secondary);font-size:12px;line-height:1.7}.info-card ul{margin:0;padding-left:17px}.check-list{display:grid;gap:10px;margin-top:12px}.check-item{display:flex;align-items:flex-start;gap:8px;color:var(--secondary);font-size:12px}.check-item .icon{width:15px;height:15px;margin-top:2px;color:var(--muted);flex:none}
+.loading{display:grid;place-items:center;gap:12px;padding:60px 20px;color:var(--muted)}.spinner{width:26px;height:26px;border:2px solid var(--border-strong);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.sidebar-scrim{display:none}
+.detail-drawer{position:fixed;inset:0;z-index:80;visibility:hidden}.detail-drawer.open{visibility:visible}.drawer-scrim{position:absolute;inset:0;background:rgba(2,6,17,.66);opacity:0;transition:opacity .16s}.drawer{position:absolute;right:0;top:0;bottom:0;width:min(560px,100%);padding:20px;background:var(--surface);border-left:1px solid var(--border-strong);box-shadow:-18px 0 50px rgba(0,0,0,.4);transform:translateX(100%);transition:transform .18s;overflow-y:auto}.detail-drawer.open .drawer-scrim{opacity:1}.detail-drawer.open .drawer{transform:translateX(0)}.drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border)}.drawer-head h2{font-size:18px}.drawer-head p{margin-top:5px;color:var(--muted);font-size:12px}.drawer-section{padding:18px 0;border-bottom:1px solid var(--border)}.drawer-section h3{margin-bottom:11px}.meta-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.meta-item{padding:10px;border-radius:8px;background:var(--surface-soft)}.meta-item label{display:block;color:var(--muted);font-size:12px}.meta-item div{margin-top:4px;font-size:12px;overflow-wrap:anywhere}.timeline{display:grid}.timeline-item{position:relative;padding:0 0 16px 22px;border-left:1px solid var(--border-strong);margin-left:5px}.timeline-item:last-child{padding-bottom:0}.timeline-item:before{content:"";position:absolute;left:-5px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--accent)}.timeline-item.tool:before{background:var(--info)}.timeline-item strong{font-size:12px}.timeline-item p{margin-top:4px;color:var(--secondary);font-size:12px;overflow-wrap:anywhere}.timeline-item time{display:block;margin-top:4px;color:var(--muted);font:12px var(--mono)}
+.workspace,.content,.page,.kpi,.card,.callout>div{min-width:0}
+@media(max-width:1279px){.app{grid-template-columns:200px minmax(0,1fr)}.content{padding-left:20px;padding-right:20px}.topbar{padding-left:20px;padding-right:20px}.agent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-main{grid-template-columns:1fr}.three-grid{grid-template-columns:1fr 1fr}.three-grid>:last-child{grid-column:1/-1}}
+@media(max-width:959px){.app{display:block}.sidebar{position:fixed;left:0;top:0;width:224px;transform:translateX(-100%);transition:transform .18s;box-shadow:18px 0 50px rgba(0,0,0,.35)}.sidebar.open{transform:translateX(0)}.sidebar-scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(2,6,17,.66);opacity:0;visibility:hidden;transition:opacity .15s}.sidebar-scrim.open{opacity:1;visibility:visible}.mobile-menu{display:inline-flex}.topbar{min-height:64px}.breadcrumb{display:none}.freshness .fresh-extra{display:none}.content{padding-top:18px}}
+@media(max-width:719px){h1{font-size:21px}.topbar{align-items:flex-start;padding:12px 15px;gap:10px}.page-title{font-size:16px}.top-actions{gap:6px}.freshness{padding:6px 8px;min-height:34px}.freshness .fresh-label{display:none}.top-actions select{display:none}.top-actions .btn .btn-label{display:none}.top-actions .btn{width:36px;padding:0}.content{padding:15px 13px 32px}.page-heading{align-items:flex-start;flex-direction:column;margin-bottom:14px}.kpis{gap:10px;margin-bottom:14px}.kpi{padding:14px}.kpi-value{font-size:24px}.grid-main{gap:14px;margin-bottom:14px}.agent-grid,.three-grid{grid-template-columns:1fr}.three-grid>:last-child{grid-column:auto}.card-head{padding:12px 13px}.card-body{padding:13px}.meta-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:399px){.kpis{grid-template-columns:1fr}.top-actions .freshness{display:none}.kpi-value{font-size:26px}.agent-card-status{grid-template-columns:1fr}.status-cell{display:flex;align-items:center;justify-content:space-between}.status-cell label{margin:0}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-agents" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v4m0 0-5.6 4.4M12 11.5l5.6 4.4"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.2-6 4.1 12 2.2-6H21"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.1 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.1a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3.5h.01"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 7.8 7.5 9.5 4.4-1.7 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 8a7 7 0 0 1 11.7-1L20 12M4 12l2.2 5a7 7 0 0 0 11.7-1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></symbol>
+</svg>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="主导航">
+    <div class="brand"><div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></div><div><div class="brand-name">Agent Fleet</div><div class="brand-version">本机中控台 · v3</div></div></div>
+    <div class="nav-label">Workspace</div>
+    <nav class="nav">
+      <button class="nav-btn active" data-page="overview"><svg class="icon"><use href="#i-home"/></svg>总览</button>
+      <button class="nav-btn" data-page="agents"><svg class="icon"><use href="#i-agents"/></svg>Agents</button>
+      <button class="nav-btn" data-page="sessions"><svg class="icon"><use href="#i-activity"/></svg>任务与会话</button>
+      <button class="nav-btn" data-page="alerts"><svg class="icon"><use href="#i-alert"/></svg>告警中心<span class="count" id="nav-alert-count">0</span></button>
+      <button class="nav-btn" data-page="usage"><svg class="icon"><use href="#i-chart"/></svg>用量与成本</button>
+      <button class="nav-btn" data-page="governance"><svg class="icon"><use href="#i-shield"/></svg>治理与审计<span class="soon">只读</span></button>
+      <button class="nav-btn" data-page="registry"><svg class="icon"><use href="#i-settings"/></svg>注册与设置</button>
+    </nav>
+    <div class="sidebar-foot"><div class="local-card"><div class="local-row"><span class="status-dot" id="side-dot"></span><strong id="side-status">连接中…</strong></div><p id="side-meta">本机回环 · 只读观测</p></div></div>
+  </aside>
+  <div class="sidebar-scrim" id="sidebar-scrim"></div>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="page-context"><button class="btn ghost icon-btn mobile-menu" id="mobile-menu" aria-label="打开导航" aria-expanded="false" aria-controls="sidebar"><svg class="icon"><use href="#i-menu"/></svg></button><div><div class="breadcrumb">本机工作区 / <span id="crumb">总览</span></div><div class="page-title" id="page-title">运行总览</div></div></div>
+      <div class="top-actions">
+        <div class="freshness" id="freshness" title="快照新鲜度"><span class="status-dot warn" id="fresh-dot"></span><span class="fresh-label">数据</span><strong id="fresh-age">—</strong><span class="fresh-extra" id="fresh-extra"></span><span class="live-badge" id="live-badge" hidden>实时</span></div>
+        <select id="range-select" aria-label="时间窗"><option value="24h">24 小时</option><option value="7d">7 天</option><option value="30d">30 天</option><option value="all">全部</option></select>
+        <button class="btn primary" id="refresh-btn"><svg class="icon"><use href="#i-refresh"/></svg><span class="btn-label">刷新</span></button>
+      </div>
+    </header>
+    <main class="content" id="main-content">
+      <div id="banner-slot"></div>
+
+      <section class="page active" id="page-overview">
+        <div class="page-heading"><div><h1>运行总览</h1><p>优先呈现需要处理的状态；详细诊断进入各 Agent 与告警页面。</p></div><div class="heading-actions"><span class="badge neutral"><svg class="icon" style="width:13px;height:13px"><use href="#i-lock"/></svg>只读观测</span></div></div>
+        <div class="kpis" id="ov-kpis"></div>
+        <div class="grid-main">
+          <section class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-agents"/></svg>Agent 运行状态</h2><button class="text-btn nav-link" data-target="agents">查看全部 →</button></div><div class="card-body flush table-wrap"><table><thead><tr><th>Agent</th><th>可达性</th><th>活跃度</th><th>数据新鲜度</th></tr></thead><tbody id="ov-agent-rows"></tbody></table></div></section>
+          <section class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-alert"/></svg>需要处理</h2><span class="meta">按优先级排序</span></div><div class="alert-list" id="ov-alert-list"></div></section>
+        </div>
+        <div class="grid-main">
+          <section class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-chart"/></svg>用量摘要</h2><button class="text-btn nav-link" data-target="usage">详细分析 →</button></div><div class="card-body" id="ov-usage"></div></section>
+          <section class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-activity"/></svg>最近会话</h2><button class="text-btn nav-link" data-target="sessions">全部会话 →</button></div><div class="card-body flush table-wrap"><table><thead><tr><th>会话</th><th>来源</th><th>模型</th><th>状态</th><th>时间</th></tr></thead><tbody id="ov-session-rows"></tbody></table></div></section>
+        </div>
+      </section>
+
+      <section class="page" id="page-agents"><div class="page-heading"><div><h1>Agents</h1><p>分别查看可达性、活跃度与数据新鲜度，避免单一状态灯造成误判。</p></div><button class="btn" id="agents-export"><svg class="icon"><use href="#i-refresh"/></svg>重新采集</button></div>
+        <div class="toolbar"><div class="filter-group" id="agent-filters"></div><div class="spacer"></div><span class="small muted" id="agent-probe-note">被动探活</span></div>
+        <div class="agent-grid" id="agent-grid"></div>
+        <section class="card" id="removed-agents-section" style="display:none;margin-top:16px"><div class="card-head"><h2>已卸载 / 已移除</h2><span class="small muted">连续多次探测不到后自动标记 · 重新安装会自动回到上方</span></div><div class="card-body" id="removed-agents-list"></div></section>
+      </section>
+
+      <section class="page" id="page-sessions"><div class="page-heading"><div><h1>任务与会话</h1><p>会话、实时活动和定时任务共享统一视图。</p></div></div>
+        <div class="toolbar"><div class="tabs" role="tablist" id="sessions-tabs"><button class="tab active" data-tab="sessions">会话</button><button class="tab" data-tab="activity">实时活动</button><button class="tab" data-tab="cron">调度任务</button><button class="tab" data-tab="mimo">MiMo 会话</button></div><div class="spacer"></div><span class="small muted" id="sessions-meta"></span></div>
+        <section class="card"><div class="card-body flush table-wrap" id="sessions-table-wrap"></div></section>
+      </section>
+
+      <section class="page" id="page-alerts"><div class="page-heading"><div><h1>告警中心</h1><p>按根因聚合，保留证据；静默不等于已解决。</p></div></div>
+        <div class="toolbar"><div class="filter-group" id="alert-filters"></div><div class="spacer"></div><span class="small muted">按最近发生排序</span></div>
+        <section class="card"><div class="alert-list" id="alert-list-full"></div></section>
+      </section>
+
+      <section class="page" id="page-usage"><div class="page-heading"><div><h1>用量与成本</h1><p>按模型、Agent 与缓存拆解 Token；价格未配置时成本显示未知。</p></div></div>
+        <div class="kpis" id="usage-kpis"></div>
+        <section class="card" style="margin-bottom:18px"><div class="card-head"><h2>Token 趋势</h2><span class="meta" id="usage-trend-meta"></span></div><div class="card-body" id="usage-trend"></div></section>
+        <div class="grid-main"><section class="card"><div class="card-head"><h2>模型分布</h2><span class="meta" id="usage-model-meta"></span></div><div class="card-body" id="usage-models"></div></section><section class="card"><div class="card-head"><h2>来源分布</h2><span class="meta" id="usage-source-meta"></span></div><div class="card-body" id="usage-sources"></div></section></div>
+      </section>
+
+      <section class="page" id="page-governance"><div class="page-heading"><div><h1>治理与审计</h1><p>Hermes 危险命令审批已接入实时控制（本地令牌 + 二次确认）；Codex/MiMo 调解点待确认。</p></div><span class="badge ok"><svg class="icon" style="width:13px;height:13px"><use href="#i-check"/></svg>审批控制已启用</span></div>
+        <div class="callout"><svg class="icon"><use href="#i-check"/></svg><div><strong>审批控制已接入：可批准 / 拒绝 Hermes 危险命令</strong><p>经 <span class="mono">approval.gate</span> 实时待审批队列（控制管道 + WebSocket JSON-RPC）。写操作需本地令牌 + 回环 Origin + 危险方向二次确认；<span class="mono">deny</span> 为安全方向仅需令牌。当前无待审批项时该卡片为空。</p></div></div>
+        <div class="three-grid"><article class="info-card"><h3><svg class="icon"><use href="#i-shield"/></svg>策略预览</h3><p>默认权限：<span class="badge neutral">人工审批</span></p><ul><li>读取操作：只读采集</li><li>写入 / 执行：已接入（Hermes）</li><li>危险操作：二次确认后批准</li><li>越权默认：deny</li></ul></article><article class="info-card"><h3><svg class="icon"><use href="#i-database"/></svg>审计最小字段</h3><ul><li>时间、Agent、turn、generation</li><li>动作与最小参数摘要</li><li>决策、策略依据、审批人</li><li>归因可信度与脱敏标记</li></ul></article><article class="info-card"><h3><svg class="icon"><use href="#i-check"/></svg>启用前置条件</h3><div class="check-list"><div class="check-item"><svg class="icon"><use href="#i-check"/></svg>调解点覆盖：Hermes ✓，Codex/MiMo 待确认</div><div class="check-item"><svg class="icon"><use href="#i-check"/></svg>独立认证与 CSRF 防护（本地令牌）</div><div class="check-item"><svg class="icon"><use href="#i-check"/></svg>危险操作二次确认</div><div class="check-item"><svg class="icon"><use href="#i-x"/></svg>越权与故障注入测试（待做）</div></div></article></div>
+        <section class="card" style="margin-top:18px"><div class="card-head"><h2><svg class="icon"><use href="#i-activity"/></svg>待审批（实时 · 可操作）</h2><span class="meta" id="approvals-control-meta"></span></div><div class="card-body flush table-wrap"><table><thead><tr><th>会话</th><th>命令</th><th>工具</th><th>会话 ID</th><th>操作</th></tr></thead><tbody id="approvals-control-rows"></tbody></table></div></section>
+        <section class="card" style="margin-top:18px"><div class="card-head"><h2><svg class="icon"><use href="#i-shield"/></svg>审批与拦截（只读）</h2><span class="meta" id="approvals-meta"></span></div><div class="card-body flush table-wrap"><table><thead><tr><th>时间</th><th>工具</th><th>结果</th><th>详情</th><th>会话</th></tr></thead><tbody id="approvals-rows"></tbody></table></div></section>
+        <section class="card" style="margin-top:18px"><div class="card-head"><h2><svg class="icon"><use href="#i-activity"/></svg>Hermes 网关实时会话（REST 只读）</h2><span class="meta" id="gateway-meta"></span></div><div class="card-body flush table-wrap"><table><thead><tr><th>会话</th><th>来源</th><th>模型</th><th>状态</th><th>消息</th><th>工具</th></tr></thead><tbody id="gateway-rows"></tbody></table></div></section>
+      </section>
+
+      <section class="page" id="page-registry"><div class="page-heading"><div><h1>注册与设置</h1><p>统一管理采集协议、被动探针与来源可信度；不保存模型密钥。</p></div></div>
+        <div class="callout"><svg class="icon"><use href="#i-info"/></svg><div><strong>被动探活是默认方式</strong><p>真实对话探活可能消耗 Token 并改变会话状态，因此默认关闭。主动探活需独立授权、预算与频率限制。</p></div></div>
+        <section class="card"><div class="card-head"><h2>数据源发现</h2><span class="meta" id="registry-meta"></span></div><div class="card-body flush table-wrap"><table><thead><tr><th>数据源</th><th>路径</th><th>存在</th><th>来源</th><th>大小</th></tr></thead><tbody id="registry-rows"></tbody></table></div></section>
+        <div class="three-grid" style="margin-top:18px"><article class="info-card"><h3><svg class="icon"><use href="#i-database"/></svg>数据源诊断</h3><p>分别呈现路径存在、数据库可读、探针结果与最后错误，避免“路径存在 = Agent 健康”。</p></article><article class="info-card"><h3><svg class="icon"><use href="#i-shield"/></svg>能力位默认关闭</h3><p><span class="mono">can_resume / can_fork / can_control</span> 默认 false，只有上游能力验证通过后才显示对应操作。</p></article><article class="info-card"><h3><svg class="icon"><use href="#i-refresh"/></svg>配置迁移</h3><p>旧 config.json 只读导入；schema 校验失败时给出具体字段错误，不以不完整配置静默启动。</p></article></div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="detail-drawer" id="detail-drawer" aria-hidden="true"><div class="drawer-scrim" id="drawer-scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><div class="drawer-head"><div><h2 id="drawer-title">会话详情</h2><p id="drawer-subtitle"></p></div><button class="btn ghost icon-btn" id="drawer-close" aria-label="关闭详情"><svg class="icon"><use href="#i-x"/></svg></button></div><div id="drawer-body"></div></aside></div>
+<div class="detail-drawer" id="approval-drawer" aria-hidden="true"><div class="drawer-scrim" id="approval-scrim"></div><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="approval-title" style="width:min(480px,100%)"><div class="drawer-head"><div><h2 id="approval-title">审批确认</h2><p id="approval-subtitle"></p></div><button class="btn ghost icon-btn" id="approval-close" aria-label="关闭"><svg class="icon"><use href="#i-x"/></svg></button></div><div id="approval-body"></div></aside></div>
+<script>
+"use strict";
+(function(){
+  // 双击 HTML 文件（file://）时自动跳转到本机服务网址，确保 API 可访问
+  if(location.protocol==="file:"){
+    location.replace("http://127.0.0.1:8788"+location.search);
+    return;
+  }
+  const titles = {overview:["总览","运行总览"],agents:["Agents","Agents"],sessions:["任务与会话","任务与会话"],alerts:["告警中心","告警中心"],usage:["用量与成本","用量与成本"],governance:["治理与审计","治理与审计"],registry:["注册与设置","注册与设置"]};
+  const sidebar=document.getElementById("sidebar"), scrim=document.getElementById("sidebar-scrim");
+  const state = { snap:null, ready:null, live:null, range:"24h", page:"overview", agents:[], removedAgents:[], alertItems:[], tab:"sessions", lastFetch:0, fetching:false, error:null, offline:false };
+
+  // ---------- 基础工具 ----------
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function num(n, d){ const v = Number(n); if(!isFinite(v)) return "—"; return v.toLocaleString("zh-CN", {maximumFractionDigits:d==null?0:d}); }
+  function fmtAge(sec){
+    if(sec==null || !isFinite(sec)) return "—";
+    sec = Math.floor(sec);
+    if(sec < 0) return "未来";
+    if(sec < 5) return "刚刚";
+    if(sec < 60) return sec + " 秒前";
+    if(sec < 3600) return Math.floor(sec/60) + " 分钟前";
+    if(sec < 86400) return Math.floor(sec/3600) + " 小时前";
+    return Math.floor(sec/86400) + " 天前";
+  }
+  function fmtTime(ts){
+    if(ts==null) return "—";
+    // 秒级 epoch vs 毫秒级 epoch 自动判别
+    const ms = ts > 1e12 ? ts : ts*1000;
+    const d = new Date(ms);
+    if(isNaN(d.getTime())) return "—";
+    const p = n => String(n).padStart(2,"0");
+    return `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function isoAge(iso){
+    if(!iso) return null;
+    const t = new Date(iso).getTime();
+    if(isNaN(t)) return null;
+    return Math.max(0, Math.round((Date.now()-t)/1000));
+  }
+  function badge(kind, text){
+    const cls = {ok:"ok",warn:"warn",bad:"bad",neutral:"neutral",info:"info",active:"info",idle:"neutral",online:"ok",stale:"warn",unknown:"neutral",off:"neutral"}[kind] || "neutral";
+    return `<span class="badge ${cls}">${esc(text)}</span>`;
+  }
+
+  // ---------- Agent 三态模型 ----------
+  function buildAgents(snap){
+    const h=snap.hermes||{}, m=snap.mimo||{}, c=snap.codex||{}, o=snap.ollama||{}, w=snap.workbuddy||{}, t=snap.trae||{};
+    const reg=(snap.agents_registry||{}).agents||[];
+    const byId={}; reg.forEach(r=>byId[r.id]=r);
+    const list=[], removed=[];
+    function apiText(r){
+      const eps=(r&&r.api_endpoints)||[];
+      if(!eps.length) return "";
+      const providers=[...new Set(eps.map(e=>e.provider))];
+      return `API: ${providers.join(" · ")}`;
+    }
+    // 核心 6 个：深数据卡片，但「是否安装」以注册表探测为准（卸载后移入已卸载区）
+    function coreCard(id,name,sub,logo,reachable,active,fresh,freshText,detail){
+      const r=byId[id];
+      if(!r || r.status==="never") return;
+      const api=apiText(r);
+      const card={id,name,sub,logo,reachable,active,fresh,freshText,detail:detail+(api?" · "+api:""),core:true,installed:r.installed,running:r.running};
+      if(r.status==="removed"){ card.removedSince=r.last_seen; removed.push(card); }
+      else list.push(card);
+    }
+    const gw=h.gateway||{};
+    coreCard("hermes","Hermes","Gateway · v"+(gw.version||"?"),"HE",
+      gw.state==="running" ? "online" : "unknown",
+      (h.kpi&&h.kpi.hermes_recent>0) ? "active":"idle",
+      freshOf((h.db||{}).age_sec), fmtAge((h.db||{}).age_sec),
+      `pid=${gw.pid||"—"} · ${((h.kpi||{}).hermes_tools||0)} 工具调用 · 会话 ${(h.summary||{}).sessions||0}`);
+    coreCard("mimo","MiMo","SQLite 数据源","MI",
+      "unknown",
+      (m.kpi&&m.kpi.recent_15m>0) ? "active":"idle",
+      freshOf((m.db||{}).age_sec), fmtAge((m.db||{}).age_sec),
+      `数据库 ${(m.db||{}).exists?"可读":"缺失"} · ${((m.kpi||{}).tools||0)} 工具调用 · 成功率 ${(m.kpi||{}).success_rate||0}%`);
+    coreCard("codex","Codex","CLI","CO",
+      (c.active_processes||[]).length>0 ? "online" : ((c.rollout_count||0)>0 ? "online" : "unknown"),
+      (c.kpi&&c.kpi.active_execs>0) ? "active":"idle",
+      freshOf(c.newest_age_sec), fmtAge(c.newest_age_sec),
+      `rollouts=${c.rollout_count||0} · 活跃执行 ${(c.kpi||{}).active_execs||0} · 进程 ${(c.active_processes||[]).length}`);
+    coreCard("llama","Llama","llama.cpp","LL",
+      o.status==="running" ? "online" : (o.status==="ready" ? "neutral" : "unknown"),
+      "idle", o.status==="running" ? "ok":"stale", o.status||"未知",
+      `${o.stack||"llama"} · ${(o.runtime||{}).backend||"?"} · tag ${(o.runtime||{}).tag||"—"}`);
+    coreCard("workbuddy","WorkBuddy","Desktop","WB",
+      w.status==="running" ? "online" : "off",
+      w.status==="running" ? "active":"idle",
+      w.status==="running" ? "ok":"off", w.status||"未知",
+      `进程 ${(w.kpi||{}).procs||0} · 路径 ${(w.kpi||{}).paths||0}`);
+    coreCard("trae","Trae","Desktop","TR",
+      t.status==="running" ? "online" : "off",
+      t.status==="running" ? "active":"idle",
+      t.status==="running" ? "ok":"off", t.status||"未知",
+      `进程 ${(t.kpi||{}).procs||0} · 版本 ${(t.kpi||{}).versions||0}`);
+    // 目录里额外发现的 agent：通用卡片（安装即出现、卸载即移入已卸载区）
+    reg.forEach(r=>{
+      if(r.core) return;
+      const ev=r.evidence||{};
+      const pathDesc=(ev.paths||[]).length ? ev.paths.join("、") : "未检测到安装目录";
+      if(r.status==="removed"){
+        removed.push({id:r.id,name:r.name,sub:r.sub,logo:r.logo,core:false,removedSince:r.last_seen,detail:`曾检测路径 ${pathDesc}`});
+        return;
+      }
+      if(r.status==="never") return;
+      list.push({
+        id:r.id, name:r.name, sub:r.sub, logo:r.logo, core:false,
+        reachable: r.running ? "online" : "unknown",
+        active: r.running ? "active":"idle",
+        fresh: r.running ? "ok" : (r.installed ? "warn" : "unknown"),
+        freshText: r.running ? "运行中" : (r.installed ? "已安装·未运行" : "未知"),
+        detail: `进程 ${r.proc_count||0} · ${pathDesc}${apiText(r)?" · "+apiText(r):""}`,
+        installed:r.installed, running:r.running,
+      });
+    });
+    return {list, removed};
+  }
+  function freshOf(ageSec){
+    if(ageSec==null || !isFinite(ageSec)) return "unknown";
+    if(ageSec < 300) return "ok";
+    if(ageSec < 86400) return "warn";
+    return "stale";
+  }
+  function reachLabel(r){ return {online:"在线",unknown:"未知",off:"未运行"}[r] || r; }
+  function freshLabel(f){ return {ok:"新鲜",warn:"延迟",stale:"陈旧",unknown:"未知",off:"不适用"}[f] || f; }
+
+  // ---------- 告警构建 ----------
+  function buildAlerts(snap){
+    const items=[];
+    const seen=new Set();
+    function add(level,title,msg,meta,ts){
+      const key=title+"\u0000"+msg;
+      if(seen.has(key)) return;
+      seen.add(key);
+      items.push({level,title,msg,meta,ts});
+    }
+    const sec=snap.security||{};
+    // 安全 findings 按根因聚合：同一 title 归为一条，error 升为 high，info 不入告警
+    const groups={};
+    (sec.findings||[]).forEach(f=>{
+      if(f.level==="info") return;
+      const key=f.title||"安全";
+      if(!groups[key]) groups[key]={title:key, level:"med", files:[]};
+      if(f.level==="error") groups[key].level="high";
+      const file=(f.detail||"").split(/\s+/)[0];
+      if(file && groups[key].files.indexOf(file)<0) groups[key].files.push(file);
+    });
+    Object.values(groups).forEach(g=>{
+      const files=g.files.length ? g.files.join("、") : "—";
+      add(g.level, g.title, `涉及 ${files}；密钥内容不展示，详情见安全扫描。`, "安全扫描", sec.checked_at);
+    });
+    // 数据源采集失败（刷新协调器）
+    const sources=snap.sources||{};
+    Object.keys(sources).forEach(k=>{
+      const s=sources[k];
+      if(s.status==="error") add("high", `数据源采集失败：${k}`, s.error||"未知错误", "刷新协调器", snap.generated_at);
+    });
+    // 健康检查真实故障：排除空闲 WorkBuddy/Trae 与安全重复项
+    (snap.health||[]).forEach(hc=>{
+      if(hc.ok) return;
+      const name=hc.name||"";
+      if(name==="WorkBuddy"||name==="Trae") return;
+      if(name.indexOf("安全")>=0) return;
+      add("med", `健康检查失败：${name}`, hc.detail||"", "健康检查", snap.generated_at);
+    });
+    // 数据新鲜度异常（由快照直接计算，不依赖原生 alerts）
+    const m=(snap.mimo||{}).db||{};
+    if(m.age_sec && m.age_sec > 86400){
+      add("med","MiMo 数据源长期无写入",`数据库可读但最后写入 ${fmtAge(m.age_sec)}。此项不代表进程离线。`,"MiMo",snap.generated_at);
+    }
+    const c=snap.codex||{};
+    if(c.newest_age_sec && c.newest_age_sec > 86400){
+      add("info","Codex 近期无新 rollout",`最新 rollout ${fmtAge(c.newest_age_sec)}。`,"Codex",snap.generated_at);
+    }
+    // 排序：high > med > info
+    const rank={high:0,med:1,info:2};
+    items.sort((x,y)=>(rank[x.level]-rank[y.level]));
+    return items;
+  }
+  function alertIcon(level){
+    const sym = level==="high" ? "#i-shield" : (level==="med" ? "#i-alert" : "#i-info");
+    const cls = level==="high" ? "high" : (level==="med" ? "" : "info");
+    return `<div class="alert-icon ${cls}"><svg class="icon"><use href="${sym}"/></svg></div>`;
+  }
+  function alertBadge(level){
+    return level==="high" ? badge("bad","高") : (level==="med" ? badge("warn","中") : badge("info","提示"));
+  }
+
+  // ---------- 渲染 ----------
+  function renderBanner(){
+    const slot=$("banner-slot"); if(!slot) return;
+    let html="";
+    if(state.error){
+      html=`<div class="state-banner"><div class="state-icon"><svg class="icon"><use href="#i-alert"/></svg></div><div class="state-copy"><strong>${state.offline?"连接中断 · 自动重连中":"无法获取数据"}</strong><p>${esc(state.error)}</p></div></div>`;
+    } else if(state.ready && state.ready.stale){
+      html=`<div class="state-banner"><div class="state-icon"><svg class="icon"><use href="#i-alert"/></svg></div><div class="state-copy"><strong>快照已陈旧</strong><p>快照生成于 ${esc(state.ready.generated_at)}，距今 ${fmtAge(state.ready.age_seconds)}；保留最后成功值，不触发服务重启。</p></div></div>`;
+    } else if(state.ready && (state.ready.degraded_sources||[]).length>0){
+      html=`<div class="state-banner"><div class="state-icon"><svg class="icon"><use href="#i-alert"/></svg></div><div class="state-copy"><strong>部分数据源降级</strong><p>${esc((state.ready.degraded_sources).join("、"))} 采集失败，其余来源正常。</p></div></div>`;
+    } else if(state.snap && isMimoStale()){
+      html=`<div class="state-banner"><div class="state-icon"><svg class="icon"><use href="#i-alert"/></svg></div><div class="state-copy"><strong>MiMo 数据源已陈旧</strong><p>数据库可读但长期无写入（${fmtAge((state.snap.mimo||{}).db.age_sec)}）。此项不代表进程离线。</p></div></div>`;
+    }
+    slot.innerHTML = html;
+  }
+  function isMimoStale(){ const m=(state.snap&&state.snap.mimo&&state.snap.mimo.db)||{}; return m.age_sec && m.age_sec>86400; }
+
+  function renderTopbar(){
+    const f=$("freshness"), dot=$("fresh-dot"), age=$("fresh-age"), extra=$("fresh-extra"), sd=$("side-dot"), ss=$("side-status"), sm=$("side-meta");
+    if(state.error){ dot.className="status-dot danger"; age.textContent="离线"; extra.textContent=""; ss.textContent=state.offline?"自动重连中":"连接失败"; sd.className="status-dot danger"; sm.textContent=state.error; return; }
+    if(state.ready){
+      const a=state.ready.age_seconds;
+      dot.className="status-dot "+(state.ready.stale?"danger":"warn");
+      age.textContent=fmtAge(a);
+      const parts=[];
+      if(state.ready.stale) parts.push("陈旧");
+      if((state.ready.degraded_sources||[]).length) parts.push((state.ready.degraded_sources.length)+" 源降级");
+      if(state.ready.refreshing) parts.push("刷新中");
+      extra.textContent = parts.length ? ("· "+parts.join(" · ")) : "";
+      ss.textContent="查询服务正常"; sd.className="status-dot";
+      sm.textContent="本机回环 · 只读观测 · gen "+state.ready.snapshot_id;
+    } else {
+      dot.className="status-dot warn"; age.textContent="—"; extra.textContent=""; ss.textContent="连接中…"; sd.className="status-dot warn";
+    }
+  }
+  function renderSidebarCount(){
+    const n = state.alertItems.filter(a=>a.level!=="info").length;
+    $("nav-alert-count").textContent = n>0 ? n : "0";
+  }
+  function renderKpis(){
+    const s=state.snap; if(!s) return;
+    const k=s.kpi||{};
+    const online = state.agents.filter(a=>a.reachable==="online").length;
+    const total = state.agents.length;
+    const alertN = state.alertItems.filter(a=>a.level!=="info").length;
+    const highN = state.alertItems.filter(a=>a.level==="high").length;
+    const win=((s.tokens||{}).windows||{})[state.range] || ((s.tokens||{}).windows||{}).all || {};
+    const tokTotal=(win.in||0)+(win.out||0);
+    $("ov-kpis").innerHTML = `
+      <article class="kpi"><div class="kpi-top"><span>已安装 Agents</span><svg class="icon"><use href="#i-agents"/></svg></div><div class="kpi-value">${online}<span class="unit"> / ${total}</span></div><div class="kpi-foot">${online} 可达 · ${state.agents.filter(a=>a.reachable!=="online"&&a.reachable!=="off").length} 未知 · ${state.agents.filter(a=>a.reachable==="off").length} 未运行 · 已卸载 ${state.removedAgents.length}</div></article>
+      <article class="kpi"><div class="kpi-top"><span>活跃任务</span><svg class="icon"><use href="#i-activity"/></svg></div><div class="kpi-value">${(k.codex_active||0)+(k.hermes_recent||0)+(k.mimo_recent||0)}</div><div class="kpi-foot">Codex 执行 ${k.codex_active||0} · 近 15 分 Hermes ${k.hermes_recent||0} / MiMo ${k.mimo_recent||0}</div></article>
+      <article class="kpi"><div class="kpi-top"><span>待处理告警</span><svg class="icon"><use href="#i-alert"/></svg></div><div class="kpi-value">${alertN}</div><div class="kpi-foot">${highN?`<span class="bad">${highN} 个高优先级</span>`:"无高优先级"} · 信息级已隐藏</div></article>
+      <article class="kpi"><div class="kpi-top"><span>${state.range.toUpperCase()} Token</span><svg class="icon"><use href="#i-chart"/></svg></div><div class="kpi-value">${num(tokTotal)}</div><div class="kpi-foot">输入 ${num(win.in)} · 输出 ${num(win.out)}</div></article>`;
+  }
+  function renderAgentRows(){
+    const rows = state.agents.map(a=>`
+      <tr><td><div class="agent-name"><div class="agent-logo">${a.logo}</div><div><strong>${esc(a.name)}</strong><span>${esc(a.sub)}</span></div></div></td>
+      <td>${a.reachable==="online" ? badge("ok","● 在线") : (a.reachable==="off" ? badge("neutral","未运行") : badge("neutral","未知"))}</td>
+      <td>${a.active==="active" ? badge("info","活跃") : (a.reachable==="off" ? badge("neutral","—") : badge("neutral","空闲"))}</td>
+      <td>${a.reachable==="off" ? badge("neutral","不适用") : badge(a.fresh, a.freshText)}</td></tr>`).join("");
+    $("ov-agent-rows").innerHTML = rows;
+  }
+  function renderAlertList(el, limit){
+    const items = limit ? state.alertItems.slice(0,limit) : state.alertItems;
+    if(!items.length){ el.innerHTML=`<div class="empty"><svg class="icon"><use href="#i-check"/></svg><strong>暂无告警</strong><p>没有需要处理的异常。</p></div>`; return; }
+    el.innerHTML = items.map(a=>`
+      <article class="alert-item">${alertIcon(a.level)}<div>
+        <div class="alert-title"><span>${esc(a.title)}</span>${alertBadge(a.level)}</div>
+        <p class="alert-copy">${esc(a.msg)}</p>
+        <div class="alert-meta"><span>${esc(a.meta)}</span>${a.ts?`<span>${esc(a.ts)}</span>`:""}</div>
+      </div></article>`).join("");
+  }
+  function renderOverviewUsage(){
+    const s=state.snap; if(!s) return;
+    const w=((s.tokens||{}).windows||{})[state.range] || ((s.tokens||{}).windows||{}).all || {};
+    const models=((s.tokens||{}).by_model||[]).slice(0,4);
+    const maxIn=Math.max(1, ...models.map(m=>m.in||0));
+    let html=`<div class="usage-total"><strong>${num((w.in||0)+(w.out||0))}</strong><span>${state.range.toUpperCase()} 总 Token · 缓存 ${num(w.cache_r||0)}</span></div>`;
+    models.forEach((m,i)=>{
+      const pct=Math.round((m.in||0)/maxIn*100);
+      const colors=["","cyan","purple","green"];
+      html+=`<div class="usage-row"><div class="usage-label"><span>${esc(m.model)}</span><span>${num((m.in||0)+(m.out||0))}</span></div><div class="bar-track"><i class="${colors[i%4]}" style="width:${pct}%"></i></div></div>`;
+    });
+    if(!models.length) html=`<div class="empty"><strong>无用量数据</strong></div>`;
+    $("ov-usage").innerHTML=html;
+  }
+  function renderOverviewSessions(){
+    const s=state.snap; if(!s) return;
+    const rec=((s.hermes||{}).recent||[]).slice(0,6);
+    if(!rec.length){ $("ov-session-rows").innerHTML=`<tr><td colspan="5"><div class="empty"><strong>无会话数据</strong></div></td></tr>`; return; }
+    $("ov-session-rows").innerHTML=rec.map(r=>`
+      <tr class="session-row" data-sid="${esc(r.id||"")}"><td><strong>${esc(r.title||"未命名")}</strong><span class="cell-sub mono">${esc((r.id||"").slice(0,24))}…</span></td>
+      <td>${esc(r.source||"—")}</td><td class="mono">${esc(r.model||"—")}</td>
+      <td>${r.st==="ended"||r.st==="ok" ? badge("ok","已完成") : badge("info","进行中")}</td><td>${fmtTime(r.started_at)}</td></tr>`).join("");
+  }
+  function renderAgentsPage(){
+    $("agent-filters").innerHTML = `
+      <button class="filter-chip active" data-f="all">全部 ${state.agents.length}</button>
+      <button class="filter-chip" data-f="online">在线 ${state.agents.filter(a=>a.reachable==="online").length}</button>
+      <button class="filter-chip" data-f="stale">陈旧 ${state.agents.filter(a=>a.fresh==="stale").length}</button>
+      <button class="filter-chip" data-f="off">未运行 ${state.agents.filter(a=>a.reachable==="off").length}</button>`;
+    $("agent-probe-note").textContent = "安装即自动发现 · 卸载后自动移入下方「已卸载」";
+    renderAgentGrid("all");
+    renderRemovedAgents();
+  }
+  function renderRemovedAgents(){
+    const el=$("removed-agents-section");
+    if(!el) return;
+    if(!state.removedAgents.length){ el.style.display="none"; return; }
+    el.style.display="";
+    $("removed-agents-list").innerHTML = state.removedAgents.map(a=>`
+      <div class="removed-agent"><div class="agent-logo">${a.logo}</div>
+      <div><strong>${esc(a.name)}</strong><span>${esc(a.sub||"")}</span><span class="small muted">${esc(a.detail||"已卸载")}${a.removedSince?` · 最后检测 ${fmtTime(a.removedSince)}`:""}</span></div>
+      ${badge("neutral","已卸载")}</div>`).join("");
+  }
+  function renderAgentGrid(filter){
+    const list=state.agents.filter(a=>{
+      if(filter==="all") return true;
+      if(filter==="online") return a.reachable==="online";
+      if(filter==="stale") return a.fresh==="stale";
+      if(filter==="off") return a.reachable==="off";
+      return true;
+    });
+    $("agent-grid").innerHTML = list.map(a=>`
+      <article class="agent-card"><div class="agent-card-head"><div class="agent-name"><div class="agent-logo">${a.logo}</div><div><strong>${esc(a.name)}</strong><span>${esc(a.sub)}</span></div></div>
+      ${a.reachable==="online"?badge("ok","在线"):(a.reachable==="off"?badge("neutral","未运行"):badge("neutral","未知"))}</div>
+      <div class="agent-card-status">
+        <div class="status-cell"><label>可达性</label><span>${a.reachable==="online"?badge("ok","在线"):(a.reachable==="off"?badge("neutral","未运行"):badge("neutral","未知"))}</span></div>
+        <div class="status-cell"><label>活跃度</label><span>${a.active==="active"?badge("info","活跃"):(a.reachable==="off"?badge("neutral","—"):badge("neutral","空闲"))}</span></div>
+        <div class="status-cell"><label>数据</label><span>${a.reachable==="off"?badge("neutral","不适用"):badge(a.fresh,a.freshText)}</span></div>
+      </div>
+      <div class="agent-card-foot"><span>${esc(a.detail)}</span></div></article>`).join("");
+  }
+  function renderSessions(){
+    const s=state.snap; if(!s) return;
+    const tab=state.tab;
+    const wrap=$("sessions-table-wrap");
+    if(tab==="sessions"){
+      const rec=((s.hermes||{}).recent||[]);
+      $("sessions-meta").textContent = rec.length+" 条会话 · 点击查看工具调用链";
+      wrap.innerHTML=`<table><thead><tr><th>会话</th><th>来源</th><th>模型</th><th>消息</th><th>工具</th><th>Token</th><th>状态</th><th>开始</th></tr></thead><tbody>`+rec.map(r=>`
+        <tr class="session-row" data-sid="${esc(r.id||"")}"><td><strong>${esc(r.title||"未命名")}</strong><span class="cell-sub mono">${esc(r.id||"")}</span></td>
+        <td>${esc(r.source||"—")}</td><td class="mono">${esc(r.model||"—")}</td><td class="mono">${num(r.msgs)}</td><td class="mono">${num(r.tools)}</td><td class="mono">${num((r.in_tok||0)+(r.out_tok||0))}</td>
+        <td>${r.st==="ended"||r.st==="ok"?badge("ok","已完成"):badge("info","进行中")}</td><td>${fmtTime(r.started_at)}</td></tr>`).join("")+`</tbody></table>`;
+    } else if(tab==="cron"){
+      const cron=((s.hermes||{}).cron_jobs||[]);
+      $("sessions-meta").textContent = cron.length+" 个调度任务";
+      wrap.innerHTML=`<table><thead><tr><th>任务</th><th>调度</th><th>模型</th><th>状态</th><th>完成次数</th><th>上次运行</th><th>下次运行</th></tr></thead><tbody>`+cron.map(j=>`
+        <tr><td><strong>${esc(j.name||j.id)}</strong><span class="cell-sub mono">${esc(j.id||"")}</span></td>
+        <td class="mono">${esc(j.schedule||"—")}</td><td class="mono">${esc(j.model||"—")}</td>
+        <td>${j.enabled===false?badge("neutral","已停用"):(j.last_status==="ok"?badge("ok","正常"):badge("bad","异常"))}</td>
+        <td class="mono">${num(j.completed)}</td><td>${fmtTime(j.last_run_at? new Date(j.last_run_at).getTime()/1000 : null)}</td><td>${fmtTime(j.next_run_at? new Date(j.next_run_at).getTime()/1000 : null)}</td></tr>`).join("")+`</tbody></table>`;
+    } else if(tab==="mimo"){
+      const ms=((s.mimo||{}).sessions||[]);
+      $("sessions-meta").textContent = ms.length+" 条 MiMo 会话 · 点击查看详情";
+      wrap.innerHTML=`<table><thead><tr><th>会话</th><th>标题</th><th>消息</th><th>Agents</th><th>创建时间</th></tr></thead><tbody>`+ms.map(m=>`
+        <tr class="session-row" data-sid="${esc(m.id||"")}"><td class="mono">${esc(m.id||"")}</td><td>${esc(m.title||"—")}</td><td class="mono">${num(m.msgs)}</td><td class="mono">${num(m.agents)}</td><td>${fmtTime(m.time_created)}</td></tr>`).join("")+`</tbody></table>`;
+    } else if(tab==="activity"){
+      renderActivity();
+    }
+  }
+  let activityLastFetch=0;
+  function renderActivity(force){
+    // 活动流独立节流：不随 2–4s 的快照刷新反复重拉，避免表格反复重建/闪烁
+    const now=Date.now();
+    if(!force && now-activityLastFetch < 10000) return;
+    activityLastFetch=now;
+    const wrap=$("sessions-table-wrap");
+    $("sessions-meta").textContent="最近 100 条活动 · 每 10s 刷新";
+    wrap.innerHTML=`<div class="loading"><div class="spinner"></div><span>加载活动流…</span></div>`;
+    fetchJSON("/api/activity", 15000).then(a=>{
+      const items=(a&&a.items)||[];
+      if(!items.length){ wrap.innerHTML=`<div class="empty"><strong>无活动数据</strong></div>`; return; }
+      wrap.innerHTML=`<table><thead><tr><th>时间</th><th>系统</th><th>角色</th><th>工具</th><th>状态</th><th>会话</th></tr></thead><tbody>`+
+        items.map(it=>`<tr><td class="mono nowrap">${fmtTime(it.ts)}</td><td>${esc(it.sys||"—")}</td><td>${esc(it.ag||"—")}</td><td class="mono">${esc(it.tool||"—")}</td><td>${it.st==="ok"?badge("ok","ok"):badge("bad",esc(it.st||"—"))}</td><td class="mono small">${esc((it.label||"").slice(0,20))}</td></tr>`).join("")+
+        `</tbody></table>`;
+    }).catch(e=>{ wrap.innerHTML=`<div class="empty"><strong>活动流加载失败</strong><p>${esc(e.message||e)}</p></div>`; });
+  }
+  function renderAlertsPage(){
+    $("alert-filters").innerHTML = `
+      <button class="filter-chip active" data-af="all">全部 ${state.alertItems.length}</button>
+      <button class="filter-chip" data-af="high">高 ${state.alertItems.filter(a=>a.level==="high").length}</button>
+      <button class="filter-chip" data-af="med">中 ${state.alertItems.filter(a=>a.level==="med").length}</button>
+      <button class="filter-chip" data-af="info">提示 ${state.alertItems.filter(a=>a.level==="info").length}</button>`;
+    renderAlertPageList("all");
+  }
+  function renderAlertPageList(filter){
+    const list=state.alertItems.filter(a=>filter==="all" || a.level===filter);
+    const el=$("alert-list-full");
+    if(!list.length){ el.innerHTML=`<div class="empty"><svg class="icon"><use href="#i-check"/></svg><strong>暂无告警</strong><p>没有该级别的告警。</p></div>`; return; }
+    el.innerHTML=list.map(a=>`
+      <article class="alert-item">${alertIcon(a.level)}<div>
+        <div class="alert-title"><span>${esc(a.title)}</span>${alertBadge(a.level)}</div>
+        <p class="alert-copy">${esc(a.msg)}</p>
+        <div class="alert-meta"><span>${esc(a.meta)}</span>${a.ts?`<span>${esc(a.ts)}</span>`:""}</div>
+      </div></article>`).join("");
+  }
+  function renderUsageTrend(){
+    const s=state.snap; if(!s) return;
+    const series=((s.tokens||{}).series||{})[state.range];
+    const points=series && Array.isArray(series.points) ? series.points : null;
+    const el=$("usage-trend");
+    if(!points || !points.length){
+      $("usage-trend-meta").textContent="";
+      el.innerHTML=`<div class="empty"><strong>无趋势数据</strong></div>`;
+      return;
+    }
+    const max=Math.max(1,...points.map(p=>p.total||0));
+    const W=680, H=170, base=6, lab=14;
+    const bw=W/points.length;
+    let bars="";
+    points.forEach((p,i)=>{
+      const h=Math.max(1,(p.total||0)/max*(H-base-lab));
+      const x=i*bw+1, y=H-base-h;
+      bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1,bw-1.5).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" class="bar"><title>${esc(p.label||"")} · ${num(p.total||0)}</title></rect>`;
+    });
+    $("usage-trend-meta").textContent = state.range.toUpperCase()+" · 按"+(series.unit==="hour"?"小时":"天");
+    el.innerHTML=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Token 趋势柱状图"><path class="gridline" d="M0 ${H-base}H${W}"/>${bars}</svg><div class="legend"><span><i></i>Token 总量</span><span class="muted">峰值 ${num(max)}</span></div>`;
+  }
+  function renderUsage(){
+    const s=state.snap; if(!s) return;
+    const w=((s.tokens||{}).windows||{})[state.range] || ((s.tokens||{}).windows||{}).all || {};
+    const cost=w.cost;
+    const costText=(cost==null||cost===0&&state.range!=="all") ? "—" : ("$"+num(cost,4));
+    $("usage-kpis").innerHTML=`
+      <article class="kpi"><div class="kpi-top">总 Token</div><div class="kpi-value">${num((w.in||0)+(w.out||0))}</div><div class="kpi-foot">${state.range.toUpperCase()}</div></article>
+      <article class="kpi"><div class="kpi-top">输入 / 输出</div><div class="kpi-value" style="font-size:22px">${num(w.in)} / ${num(w.out)}</div><div class="kpi-foot">推理输出 ${num(w.reason||0)}</div></article>
+      <article class="kpi"><div class="kpi-top">缓存读取</div><div class="kpi-value">${num(w.cache_r||0)}</div><div class="kpi-foot">不与输入 Token 混合计数</div></article>
+      <article class="kpi"><div class="kpi-top">估算成本</div><div class="kpi-value">${costText}</div><div class="kpi-foot">${cost==null||cost===0?"未配置价格，不估算":"USD"}</div></article>`;
+    const models=((s.tokens||{}).by_model||[]);
+    const maxM=Math.max(1,...models.map(m=>(m.in||0)+(m.out||0)));
+    $("usage-model-meta").textContent = state.range.toUpperCase()+" · "+models.length+" 模型";
+    $("usage-models").innerHTML = models.length ? models.map((m,i)=>{
+      const pct=Math.round(((m.in||0)+(m.out||0))/maxM*100);
+      return `<div class="usage-row"><div class="usage-label"><span>${esc(m.model)}</span><span>${num((m.in||0)+(m.out||0))} · 调用 ${num(m.calls)}</span></div><div class="bar-track"><i class="${["","cyan","purple","green"][i%4]}" style="width:${pct}%"></i></div></div>`;
+    }).join("") : `<div class="empty"><strong>无用量数据</strong></div>`;
+    const sources=((s.tokens||{}).by_source||[]);
+    const maxS=Math.max(1,...sources.map(x=>(x.in||0)+(x.out||0)));
+    $("usage-source-meta").textContent = sources.length+" 来源";
+    $("usage-sources").innerHTML = sources.length ? sources.map((x,i)=>{
+      const pct=Math.round(((x.in||0)+(x.out||0))/maxS*100);
+      return `<div class="usage-row"><div class="usage-label"><span>${esc(x.source||x.name||"?")}</span><span>${num((x.in||0)+(x.out||0))}</span></div><div class="bar-track"><i class="${["","cyan","purple"][i%3]}" style="width:${pct}%"></i></div></div>`;
+    }).join("") : `<div class="empty"><strong>无来源数据</strong></div>`;
+    renderUsageTrend();
+  }
+  function renderRegistry(){
+    const s=state.snap; if(!s) return;
+    const disc=(s.discovery||[]);
+    $("registry-meta").textContent=disc.length+" 项发现 · 来自 config.json 与自动探测";
+    $("registry-rows").innerHTML=disc.map(d=>`
+      <tr><td class="mono">${esc(d.key||"?")}</td><td class="mono">${esc(d.path||"—")}</td>
+      <td>${d.exists?badge("ok","存在"):badge("neutral","缺失")}</td>
+      <td>${d.from_config?badge("info","config"):badge("neutral","探测")}</td>
+      <td class="mono">${d.size!=null?num(d.size)+" B":"—"}</td></tr>`).join("");
+  }
+  function renderAll(){
+    if(!state.snap){ return; }
+    renderBanner(); renderTopbar(); renderSidebarCount();
+    renderKpis(); renderAgentRows(); renderAlertList($("ov-alert-list"),4); renderOverviewUsage(); renderOverviewSessions();
+    renderAgentsPage(); renderSessions(); renderAlertsPage(); renderUsage(); renderRegistry(); renderGovernance();
+  }
+  function renderGovernance(){
+    const s=state.snap; if(!s) return;
+    const a=(s.approvals||{});
+    const mode=a.mode||"—";
+    const modeLabel = mode==="smart"?"智能审批":mode==="off"?"每次审批":mode==="yolo"?"YOLO（危险）":mode;
+    $("approvals-meta").textContent = `模式 ${modeLabel} · ${(a.deny_rules||[]).length} 条 deny · ${(a.allowlist_rules||[]).length} 条 allowlist`;
+    const ev=(a.recent_events||[]);
+    if(!ev.length){
+      $("approvals-rows").innerHTML=`<tr><td colspan="5"><div class="empty"><strong>暂无拦截/审批事件</strong><p>近 30 条 tool 消息里未发现审批记录。</p></div></td></tr>`;
+    }else{
+      $("approvals-rows").innerHTML=ev.map(e=>{
+        const b = e.outcome==="blocked"?badge("bad","拦截"):e.outcome==="denied"?badge("warn","拒绝"):badge("ok","批准");
+        return `<tr><td class="mono nowrap">${fmtTime(e.ts)}</td><td class="mono">${esc(e.tool)}</td><td>${b}</td><td class="small secondary">${esc(e.detail||"—")}</td><td class="mono small">${esc(e.session||"—")}</td></tr>`;
+      }).join("");
+    }
+    renderGateway();
+    renderApprovalsControl();
+  }
+  function renderApprovalsControl(){
+    const s=state.snap; if(!s) return;
+    const ac=(s.approvals_control||{});
+    const meta=$("approvals-control-meta"), rows=$("approvals-control-rows");
+    if(!meta||!rows) return;
+    if(ac.error){
+      meta.textContent = `不可用 · ${ac.error}`;
+      rows.innerHTML=`<tr><td colspan="5"><div class="empty"><strong>待审批队列不可用</strong><p>${esc(ac.error)}</p></div></td></tr>`;
+      return;
+    }
+    const items=(ac.items||[]);
+    meta.textContent = `待审批 ${ac.count||0} 项 · 更新于 ${fmtAge(s.epoch-ac.checked_at)}`;
+    if(!items.length){
+      rows.innerHTML=`<tr><td colspan="5"><div class="empty"><strong>当前无待审批命令</strong><p>当 Hermes 会话触发危险命令并等待人工审批时，会实时出现在这里。</p></div></td></tr>`;
+      return;
+    }
+    rows.innerHTML=items.map((it,i)=>{
+      const cmd = it.description||it.command||"—";
+      const choices=(it.choices||[]);
+      const canOnce=choices.includes("once"), canSession=choices.includes("session"), canAlways=choices.includes("always");
+      let btns="";
+      if(canOnce) btns+=`<button class="btn small-btn primary" data-approve="once" data-idx="${i}">批准一次</button>`;
+      if(canSession) btns+=`<button class="btn small-btn" data-approve="session" data-idx="${i}">本会话</button>`;
+      if(canAlways) btns+=`<button class="btn small-btn" data-approve="always" data-idx="${i}">永久允许</button>`;
+      btns+=`<button class="btn small-btn ghost" data-approve="deny" data-idx="${i}" style="color:var(--danger)">拒绝</button>`;
+      return `<tr><td class="small secondary">${esc(it.session_title||"—")}<span class="cell-sub mono">${esc(it.model||"—")}</span></td><td class="small">${esc(cmd)}</td><td>${esc(it.tool_name||"—")}</td><td class="mono small">${esc((it.session_id||"—").slice(0,16))}</td><td style="white-space:nowrap">${btns}</td></tr>`;
+    }).join("");
+    // 事件委托：避免每次刷新重绑
+    rows.querySelectorAll("[data-approve]").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        const idx=Number(btn.dataset.idx), it=(items[idx]||{});
+        const choice=btn.dataset.approve;
+        openApprovalModal(it, choice);
+      });
+    });
+  }
+  function openApprovalModal(item, choice){
+    const drawer=$("approval-drawer"), body=$("approval-body"), title=$("approval-title"), sub=$("approval-subtitle");
+    if(!drawer||!body) return;
+    const deny = choice==="deny";
+    title.textContent = deny?"拒绝确认":"批准确认";
+    sub.textContent = deny?"此操作将拒绝该危险命令（安全方向）":"此操作将放行一条危险命令，需二次确认";
+    const choiceLabel = {once:"批准一次",session:"本会话放行",always:"永久允许",deny:"拒绝"}[choice]||choice;
+    const cmd = esc(item.description||item.command||"—");
+    body.innerHTML = `
+      <div class="drawer-section">
+        <h3>命令摘要</h3>
+        <div class="meta-item" style="margin-bottom:10px"><label>会话</label><div>${esc(item.session_title||"—")} <span class="muted mono small">${esc((item.session_id||"").slice(0,20))}</span></div></div>
+        <div class="meta-item" style="margin-bottom:10px"><label>命令 / 描述</label><div class="mono" style="white-space:pre-wrap;word-break:break-all">${cmd}</div></div>
+        <div class="meta-item"><label>工具</label><div>${esc(item.tool_name||"—")}</div></div>
+      </div>
+      <div class="drawer-section">
+        <h3>决策</h3>
+        <p class="small secondary" style="margin-bottom:10px">选择：<strong>${esc(choiceLabel)}</strong></p>
+        ${deny
+          ? `<button class="btn primary" id="approval-do" style="width:100%;background:linear-gradient(180deg,#ef4444,#dc2626);border-color:#ef4444">确认拒绝</button>`
+          : `<label class="small secondary">输入 <span class="mono">approve</span> 以二次确认（放行危险命令）：</label>
+             <input class="input" id="approval-confirm-input" autocomplete="off" spellcheck="false" placeholder="approve" style="margin:8px 0 12px">
+             <button class="btn primary" id="approval-do" style="width:100%" disabled>执行批准</button>`}
+      </div>`;
+    const input=$("approval-confirm-input"), doBtn=$("approval-do");
+    if(input){
+      input.addEventListener("input", ()=>{ doBtn.disabled = input.value.trim()!=="approve"; });
+      input.addEventListener("keydown", e=>{ if(e.key==="Enter" && input.value.trim()==="approve") doBtn.click(); });
+    }
+    doBtn.addEventListener("click", ()=> postApprove(item, choice));
+    drawer.classList.add("open"); drawer.setAttribute("aria-hidden","false");
+  }
+  function closeApprovalModal(){
+    const drawer=$("approval-drawer");
+    if(drawer){ drawer.classList.remove("open"); drawer.setAttribute("aria-hidden","true"); }
+  }
+  async function postApprove(item, choice){
+    const confirmWord = choice==="deny" ? null : "approve";
+    // 令牌经 HttpOnly+SameSite=Strict Cookie 由同源 fetch 自动携带，前端无需（也无法）显式读取。
+    const payload = { session_id:item.session_id, request_id:item.request_id||"", choice, confirm:confirmWord };
+    try{
+      const r=await fetch("/api/approve", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(payload),
+        cache:"no-store",
+      });
+      const data=await r.json().catch(()=>({}));
+      if(r.ok && data.ok){
+        closeApprovalModal();
+        // 立即刷新快照，拉取最新待审批队列
+        state.lastFetch=0;
+        loadSnapshot(true);
+        // resolved=0：该审批已被别的通道处理/超时，本次点击未实际生效，给出精确反馈
+        const resolved = data.result && data.result.resolved;
+        if(typeof resolved === "number" && resolved === 0){
+          alert("该审批已超时或已被其他通道处理，本次操作未生效。");
+        }
+      }else{
+        alert("操作失败：" + (data.error || ("HTTP "+r.status)));
+      }
+    }catch(e){
+      alert("操作失败：" + (e && e.message ? e.message : e));
+    }
+  }
+  function renderGateway(){
+    const s=state.snap; if(!s) return;
+    const g=(s.gateway||{});
+    const meta=$("gateway-meta"), rows=$("gateway-rows");
+    if(!meta||!rows) return;
+    if(g.error || !g.api_ok){
+      meta.textContent = g.error ? `不可用 · ${g.error}` : "不可用";
+      rows.innerHTML=`<tr><td colspan="6"><div class="empty"><strong>网关 REST 不可用</strong><p>${esc(g.error||"未配置 API_SERVER_KEY 或网关未启动")}</p></div></td></tr>`;
+      return;
+    }
+    const src=Object.entries(g.by_source||{}).map(([k,v])=>`${esc(k)} ${v}`).join(" · ")||"—";
+    meta.textContent = `共 ${g.session_count} 会话 · 活跃 ${g.active||0} · ${src}`;
+    const ss=(g.sessions||[]);
+    if(!ss.length){
+      rows.innerHTML=`<tr><td colspan="6"><div class="empty"><strong>无会话</strong></div></td></tr>`;
+      return;
+    }
+    rows.innerHTML=ss.map(x=>{
+      const running = !x.end_reason && !x.ended_at;
+      const st = running ? badge("active","运行中") : badge("neutral", esc(x.end_reason||"已结束"));
+      return `<tr><td class="mono small">${esc(x.id||"—")}</td><td>${esc(x.source||"—")}</td><td>${esc(x.model||"—")}</td><td>${st}</td><td>${num(x.message_count)}</td><td>${num(x.tool_call_count)}</td></tr>`;
+    }).join("");
+  }
+
+  // ---------- 数据获取 ----------
+  async function fetchJSON(path, timeoutMs){
+    // 页面与 API 同源，使用相对路径，天然兼容 127.0.0.1/localhost/[::1] 三种访问方式
+    const ctl=new AbortController();
+    const t=setTimeout(()=>ctl.abort(), timeoutMs||12000);
+    try{
+      const r=await fetch(path, {signal:ctl.signal, cache:"no-store"});
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return await r.json();
+    }finally{
+      clearTimeout(t);
+    }
+  }
+  async function loadReady(){
+    try{ state.ready=await fetchJSON("/api/ready", 6000); }catch(e){ /* 保持上次 */ }
+  }
+  async function loadSnapshot(force){
+    const now=Date.now();
+    if(state.fetching) return;
+    if(!force && now-state.lastFetch < 2000) return;
+    state.fetching=true;
+    try{
+      const snap=await fetchJSON("/api/snapshot"+(force?"?force=1":""), 40000);
+      state.snap=snap; state.error=null; state.offline=false; state.lastFetch=now;
+      const ag=buildAgents(snap);
+      state.agents=ag.list; state.removedAgents=ag.removed; state.alertItems=buildAlerts(snap);
+      renderAll();
+    }catch(e){
+      if(location.protocol==="file:"){
+        state.offline=false;
+        state.error="当前以 file:// 方式直接打开了 index.html，浏览器无法访问本机 API。请在地址栏输入并访问 http://127.0.0.1:8788";
+      }else if(String(e.message||e).includes("Failed to fetch")){
+        state.offline=true;
+        state.error="服务暂时不可达，正在自动重连（每 5 秒重试）… 请确认本机服务已启动，或双击桌面「Agent控制台」快捷方式";
+      }else{
+        state.offline=false;
+        state.error="获取快照失败："+(e.message||e);
+      }
+      renderBanner(); renderTopbar();
+    }finally{ state.fetching=false; }
+  }
+  function forceRefresh(){
+    loadSnapshot(true).then(loadReady);
+  }
+
+  // ---------- 会话详情钻取 + 抽屉 ----------
+  function openDrawer(){ const d=$("detail-drawer"); d.classList.add("open"); d.setAttribute("aria-hidden","false"); }
+  function closeDrawer(){ const d=$("detail-drawer"); d.classList.remove("open"); d.setAttribute("aria-hidden","true"); }
+  async function openSessionDetail(sid, title){
+    $("drawer-title").textContent=title||"会话详情";
+    $("drawer-subtitle").textContent=sid||"";
+    $("drawer-body").innerHTML=`<div class="loading"><div class="spinner"></div><span>加载工具调用链…</span></div>`;
+    openDrawer();
+    try{
+      const d=await fetchJSON("/api/session/"+encodeURIComponent(sid), 15000);
+      renderSessionDetail(d);
+    }catch(e){
+      $("drawer-body").innerHTML=`<div class="empty"><strong>详情加载失败</strong><p>${esc(e.message||e)}</p></div>`;
+    }
+  }
+  function renderSessionDetail(d){
+    const m=d.meta||{};
+    const calls=d.tool_calls||[];
+    const isMimo = d.kind==="mimo";
+    $("drawer-subtitle").textContent=(d.kind||"session")+" · "+(isMimo?(m.title||"—"):(m.model||"—"))+" · "+calls.length+" 步";
+    const rows = isMimo
+      ? [["标题",m.title||"—"],["消息",num(m.msgs)],["创建",fmtTime(m.time_created)],["Agents",(d.agents||[]).length||"—"],["工具调用",calls.length],["错误",num(d.errors)]]
+      : [["来源",m.source||"—"],["模型",m.model||"—"],["消息",num(m.message_count)],["工具调用",num(m.tool_call_count)],["输入 Token",num(m.input_tokens)],["输出 Token",num(m.output_tokens)],["开始",fmtTime(m.started_at)],["结束",fmtTime(m.ended_at)]];
+    let html=`<div class="drawer-section"><h3>运行摘要</h3><div class="meta-grid">`+
+      rows.map(([l,v])=>`<div class="meta-item"><label>${l}</label><div class="mono">${esc(v)}</div></div>`).join("")+
+      `</div></div><div class="drawer-section"><h3>工具调用链</h3>`;
+    if(!calls.length){ html+=`<div class="empty"><strong>无工具调用记录</strong></div>`; }
+    else{
+      html+=`<div class="timeline">`+calls.map(c=>{
+        const tool = isMimo ? (c.tool||"?") : (c.tool_name||"(消息)");
+        const role = isMimo ? (c.agent_id||"") : (c.role||"");
+        const preview = isMimo ? (c.label||"") : (c.preview||"");
+        const ts = isMimo ? c.ts : c.timestamp;
+        const isTool = isMimo ? true : (role==="tool");
+        const status = isMimo && c.status ? ` · ${esc(c.status)}` : "";
+        return `<div class="timeline-item ${isTool?"tool":""}"><strong>${esc(tool)}</strong><span class="small secondary"> · ${esc(role)}${status}</span>${preview?`<p>${esc(String(preview).slice(0,220))}</p>`:""}<time>${fmtTime(ts)}</time></div>`;
+      }).join("")+`</div>`;
+    }
+    html+=`</div>`;
+    $("drawer-body").innerHTML=html;
+  }
+
+  // ---------- 事件绑定 ----------
+  function navigate(page){
+    if(!titles[page]) return;
+    state.page=page;
+    document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active", p.id==="page-"+page));
+    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active", b.dataset.page===page));
+    $("crumb").textContent=titles[page][0]; $("page-title").textContent=titles[page][1];
+    closeNav(); window.scrollTo({top:0,behavior:"auto"});
+  }
+  function closeNav(){ sidebar.classList.remove("open"); scrim.classList.remove("open"); $("mobile-menu").setAttribute("aria-expanded","false"); }
+  document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
+  document.querySelectorAll(".nav-link").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.target)));
+  $("mobile-menu").addEventListener("click",()=>{sidebar.classList.add("open");scrim.classList.add("open");$("mobile-menu").setAttribute("aria-expanded","true");});
+  scrim.addEventListener("click",closeNav);
+  $("refresh-btn").addEventListener("click",forceRefresh);
+  $("range-select").addEventListener("change",e=>{ state.range=e.target.value; renderKpis(); renderOverviewUsage(); renderUsage(); });
+  $("agents-export").addEventListener("click",forceRefresh);
+  $("drawer-close").addEventListener("click",closeDrawer);
+  $("drawer-scrim").addEventListener("click",closeDrawer);
+  $("approval-close").addEventListener("click",closeApprovalModal);
+  $("approval-scrim").addEventListener("click",closeApprovalModal);
+  document.addEventListener("click",e=>{
+    const sidRow=e.target.closest("[data-sid]");
+    if(sidRow && sidRow.dataset.sid){ const strong=sidRow.querySelector("strong"); openSessionDetail(sidRow.dataset.sid, strong?strong.textContent:""); return; }
+    const chip=e.target.closest(".filter-chip[data-f]");
+    if(chip){ document.querySelectorAll("#agent-filters .filter-chip").forEach(x=>x.classList.remove("active")); chip.classList.add("active"); renderAgentGrid(chip.dataset.f); return; }
+    const af=e.target.closest(".filter-chip[data-af]");
+    if(af){ document.querySelectorAll("#alert-filters .filter-chip").forEach(x=>x.classList.remove("active")); af.classList.add("active"); renderAlertPageList(af.dataset.af); return; }
+    const tab=e.target.closest(".tab[data-tab]");
+    if(tab){ document.querySelectorAll("#sessions-tabs .tab").forEach(x=>x.classList.remove("active")); tab.classList.add("active"); state.tab=tab.dataset.tab; if(state.tab==="activity"){ renderActivity(true); } else { renderSessions(); } return; }
+  });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ if($("approval-drawer").classList.contains("open")) closeApprovalModal(); else if($("detail-drawer").classList.contains("open")) closeDrawer(); else closeNav(); } });
+
+  // ---------- 启动 ----------
+  const initPage=new URLSearchParams(location.search).get("page")||"overview";
+  navigate(initPage);
+  loadReady().then(()=>{ renderTopbar(); renderBanner(); });
+  loadSnapshot(false);
+  setInterval(()=>{ loadReady().then(()=>{ renderTopbar(); renderBanner(); }); }, 15000);
+  // 自适应轮询：快照陈旧或降级时 5s 快速追赶，正常时 30s 一次
+  let snapTimer=null;
+  function scheduleSnapshotPoll(){
+    clearTimeout(snapTimer);
+    const stale = state.error || (state.ready && (state.ready.stale || (state.ready.degraded_sources||[]).length>0));
+    snapTimer=setTimeout(()=>{ loadSnapshot(false).then(scheduleSnapshotPoll); }, stale?5000:30000);
+  }
+  scheduleSnapshotPoll();
+  // SSE 实时推送：每次推送直接更新告警徽标并触发快照刷新；断线 5s 后重连
+  function startSSE(){
+    try{
+      const es=new EventSource("/api/stream");
+      es.onopen=function(){ const b=$("live-badge"); if(b) b.hidden=false; };
+      es.onmessage=function(ev){
+        try{
+          const d=JSON.parse(ev.data);
+          if(!d) return;
+          // 只做变更触发，不直接写徽标：告警数由全量快照刷新统一按前端聚合逻辑计算（4 条），
+          // 避免与服务器端未去重的 snap.alerts（15 条）不一致。
+          loadSnapshot(false);
+        }catch(_e){}
+      };
+      es.onerror=function(){
+        es.close();
+        const b=$("live-badge"); if(b) b.hidden=true;
+        setTimeout(startSSE, 5000);
+      };
+    }catch(_e){ setTimeout(startSSE, 10000); }
+  }
+  startSSE();
+})();
+</script>
+</body>
+</html>

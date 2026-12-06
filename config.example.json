@@ -1,0 +1,24 @@
+{
+  "port": 8788,
+  "host": "127.0.0.1",
+  "paths": {
+    "hermes_db": "D:/Agent/state.db",
+    "mimo_db": "C:/Users/<USERNAME>/.local/share/mimocode/mimocode.db",
+    "codex_sessions": "C:/Users/<USERNAME>/.codex/sessions",
+    "gateway_state": "D:/Agent/gateway_state.json",
+    "cron_jobs": "D:/Agent/cron/jobs.json",
+    "codex_proc": "D:/Agent/processes.json",
+    "llama_runtime": "D:/Agent/runtimes/llamacpp"
+  },
+  "workbuddy_paths": [
+    "D:/Agent/WorkBuddy",
+    "C:/Users/<USERNAME>/AppData/Local/Programs/WorkBuddy"
+  ],
+  "trae_paths": [
+    "D:/Agent/Trae CN",
+    "D:/Agent/TRAE",
+    "C:/Users/<USERNAME>/AppData/Roaming/TRAE SOLO CN"
+  ],
+  "token_threshold_daily": 2000000,
+  "note": "复制本文件为 config.json 后按本机路径修改；<USERNAME> 替换为你的 Windows 用户名。缺省文件时对应功能降级为空数据。"
+}

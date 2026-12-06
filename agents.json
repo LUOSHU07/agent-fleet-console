@@ -1,0 +1,18 @@
+{
+  "_说明": "可发现 Agent 目录（核心 6 个在 server_v3.py 内固定，不在此列）。安装新 agent 后若不在本目录，照此格式追加一条，控制台会自动发现并展示；卸载后自动标记为已卸载。paths 支持占位符 ~/{appdata}/{localappdata}；processes 为正则（匹配进程名或命令行，忽略大小写）；apis 为本地探测 URL；api_configs 为配置文件路径，存在即视为接入证据并解析其中的 AI API 端点。",
+  "agents": [
+    {"id": "claude", "name": "Claude Code", "logo": "CC", "sub": "CLI", "paths": ["~/.claude", "~/.config/claude"], "processes": ["claude"], "api_configs": ["~/.claude/settings.json"]},
+    {"id": "gemini", "name": "Gemini CLI", "logo": "GM", "sub": "CLI", "paths": ["~/.gemini", "~/.config/gemini"], "processes": ["gemini"], "api_configs": ["~/.gemini/settings.json"]},
+    {"id": "cursor", "name": "Cursor", "logo": "CU", "sub": "IDE", "paths": ["~/.cursor", "{localappdata}/Programs/cursor", "{appdata}/Cursor"], "processes": ["cursor"], "api_configs": ["{appdata}/Cursor/User/settings.json"]},
+    {"id": "aider", "name": "Aider", "logo": "AI", "sub": "CLI", "paths": ["~/.aider.conf.yml", "~/.aider"], "processes": ["aider"], "api_configs": ["~/.aider.conf.yml"]},
+    {"id": "opencode", "name": "OpenCode", "logo": "OC", "sub": "CLI", "paths": ["~/.config/opencode", "~/.local/share/opencode"], "processes": ["opencode"], "api_configs": ["~/.config/opencode/opencode.json", "~/.config/opencode/config.json"]},
+    {"id": "windsurf", "name": "Windsurf", "logo": "WS", "sub": "IDE", "paths": ["~/.codeium/windsurf", "{appdata}/Windsurf"], "processes": ["windsurf"]},
+    {"id": "cline", "name": "Cline", "logo": "CL", "sub": "IDE 扩展", "paths": ["~/.cline"], "processes": ["cline"]},
+    {"id": "goose", "name": "Goose", "logo": "GO", "sub": "CLI", "paths": ["~/.config/goose"], "processes": ["goose"]},
+    {"id": "copilot", "name": "GitHub Copilot CLI", "logo": "CP", "sub": "CLI", "paths": ["~/.config/github-copilot"], "processes": ["copilot", "github-copilot"]},
+    {"id": "devin", "name": "Devin", "logo": "DV", "sub": "CLI", "paths": ["~/.devin"], "processes": ["devin"]},
+    {"id": "crush", "name": "Crush", "logo": "CR", "sub": "CLI", "paths": ["~/.crush"], "processes": ["crush"]},
+    {"id": "bohr", "name": "玻尔", "logo": "BO", "sub": "科学空间 · SciX", "paths": ["{localappdata}/com.bohrium.scix"], "processes": ["scix", "brain-node"]},
+    {"id": "folia", "name": "Folia", "logo": "FO", "sub": "音乐播放器 · AI", "paths": ["{localappdata}/Programs/folia", "{appdata}/folia"], "processes": ["folia"], "api_configs": ["{appdata}/folia/config.json"]}
+  ]
+}
