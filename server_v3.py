@@ -35,6 +35,8 @@ except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from adapters import describe_discovery, run_adapters
 
+import platform_probe
+
 ROOT = Path(__file__).resolve().parent
 STATIC_HTML = ROOT / "index.html"
 ASSETS_DIR = ROOT / "assets"
@@ -345,29 +347,9 @@ def list_processes(force: bool = False) -> list[dict]:
         if not force and _procs_cache["data"] and now - _procs_cache["ts"] < PROC_TTL:
             return _procs_cache["data"]
     rows: list[dict] = []
-    ps = (
-        "$ErrorActionPreference='SilentlyContinue';"
-        "Get-CimInstance Win32_Process | Where-Object { "
-        "$_.Name -match 'node|python|ollama|Xiaomi MiMo|Codex|ChatGPT|WorkBuddy|Trae|TRAE|llama|claude|gemini|cursor|aider|opencode|windsurf|cline|goose|copilot|devin|crush|scix|folia' "
-        "} | ForEach-Object {"
-        "  [pscustomobject]@{"
-        "    Id=$_.ProcessId; ProcessName=$_.Name; MainWindowTitle='';"
-        "    CPU=[math]::Round((($_.UserModeTime+$_.KernelModeTime)/1e7),2);"
-        "    WorkingSet64=$_.WorkingSetSize; StartTime=$_.CreationDate;"
-        "    CommandLine=$_.CommandLine"
-        "  }"
-        "} | ConvertTo-Json -Depth 3 -Compress"
-    )
     try:
-        r = subprocess.run(
-            ["powershell", "-NoProfile", "-Command", ps],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20,
-        )
-        raw = (r.stdout or "").strip()
-        if raw:
-            data = json.loads(raw)
-            if isinstance(data, dict):
-                data = [data]
+        data = platform_probe.list_processes_raw(timeout=20)
+        if data:
             for p in data:
                 name = (p.get("ProcessName") or "").lower()
                 cmd = (p.get("CommandLine") or "").lower()
@@ -2005,53 +1987,24 @@ def scan_security(snap_partial: dict | None = None) -> dict:
                 "确认文件 ACL 仅本机用户可读；避免提交到 git",
             )
 
-    # 2b) ACL：是否被 Everyone / Authenticated Users 完全控制
+    # 2b) ACL：是否被 Everyone / Authenticated Users / 同组其他用户读写
     try:
-        r = subprocess.run(
-            [
-                "powershell",
-                "-NoProfile",
-                "-Command",
-                (
-                    "$paths=@("
-                    "\"$env:USERPROFILE\\.codex\\config.toml\","
-                    "'D:\\Agent\\.codex\\config.toml',"
-                    "'D:\\Agent\\config.toml',"
-                    "'D:\\Agent\\config.yaml',"
-                    "'D:\\Agent\\.env',"
-                    "'D:\\Agent\\auth.json',"
-                    "'D:\\Agent\\.mcp.json'"
-                    ");"
-                    "$out=@(); foreach($p in $paths){ if(Test-Path $p){"
-                    "  $acl=Get-Acl $p; $bad=@();"
-                    "  foreach($a in $acl.Access){"
-                    "    $id=[string]$a.IdentityReference;"
-                    "    if($id -match 'Everyone|Authenticated Users|BUILTIN\\\\Users'){"
-                    "      if([string]$a.FileSystemRights -match 'FullControl|Modify|Write'){ $bad += $id }"
-                    "    }"
-                    "  }"
-                    "  if($bad.Count){ $out += [pscustomobject]@{file=(Split-Path $p -Leaf); bad=($bad -join ',')} }"
-                    "}}; if($out.Count){ $out | ConvertTo-Json -Compress }"
-                ),
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=8,
-        )
-        raw = (r.stdout or "").strip()
-        if raw:
-            acl_data = json.loads(raw)
-            if isinstance(acl_data, dict):
-                acl_data = [acl_data]
-            for item in acl_data:
-                add(
-                    "error",
-                    "密钥文件 ACL 过宽",
-                    f"{item.get('file')} 可被 {item.get('bad')} 读写",
-                    "icacls 收紧为仅当前用户 + SYSTEM + Administrators",
-                )
+        acl_paths = [
+            Path.home() / ".codex" / "config.toml",
+            Path(r"D:\Agent\.codex\config.toml"),
+            Path(r"D:\Agent\config.toml"),
+            Path(r"D:\Agent\config.yaml"),
+            Path(r"D:\Agent\.env"),
+            Path(r"D:\Agent\auth.json"),
+            Path(r"D:\Agent\.mcp.json"),
+        ]
+        for item in platform_probe.file_acl_issues(acl_paths):
+            add(
+                "error",
+                "密钥文件 ACL 过宽",
+                f"{item.get('file')} 可被 {item.get('bad')} 读写",
+                "收紧为仅当前用户可读写（Windows: icacls；POSIX: chmod 600）",
+            )
     except Exception as e:
         add("info", "ACL 检查失败", str(e)[:120])
 
@@ -2092,45 +2045,24 @@ def scan_security(snap_partial: dict | None = None) -> dict:
 
     # 3) 监听面
     try:
-        r = subprocess.run(
-            [
-                "powershell",
-                "-NoProfile",
-                "-Command",
-                (
-                    "Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | "
-                    "Where-Object { $_.LocalAddress -in @('0.0.0.0','::','*') -or $_.LocalPort -in @(8644,9120,8787,11434) } | "
-                    "Select-Object LocalAddress,LocalPort,OwningProcess | ConvertTo-Json -Compress"
-                ),
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=6,
-        )
-        raw = (r.stdout or "").strip()
-        if raw:
-            data = json.loads(raw)
-            if isinstance(data, dict):
-                data = [data]
-            wide = [x for x in data if str(x.get("LocalAddress")) in ("0.0.0.0", "::", "*")]
-            if wide:
-                ports = ", ".join(f"{x.get('LocalAddress')}:{x.get('LocalPort')}" for x in wide[:8])
+        data = platform_probe.list_listening_ports(timeout=6)
+        wide = [x for x in data if str(x.get("LocalAddress")) in ("0.0.0.0", "::", "*")]
+        if wide:
+            ports = ", ".join(f"{x.get('LocalAddress')}:{x.get('LocalPort')}" for x in wide[:8])
+            add(
+                "warn",
+                "存在对外监听",
+                ports,
+                "若非必要改为 127.0.0.1 / ::1",
+            )
+        for x in data:
+            if x.get("LocalPort") in (8644, 9120):
                 add(
-                    "warn",
-                    "存在对外监听",
-                    ports,
-                    "若非必要改为 127.0.0.1 / ::1",
+                    "info",
+                    "Hermes 服务端口",
+                    f"{x.get('LocalAddress')}:{x.get('LocalPort')} pid={x.get('OwningProcess')}",
+                    "确认仅本机/内网访问",
                 )
-            for x in data:
-                if x.get("LocalPort") in (8644, 9120):
-                    add(
-                        "info",
-                        "Hermes 服务端口",
-                        f"{x.get('LocalAddress')}:{x.get('LocalPort')} pid={x.get('OwningProcess')}",
-                        "确认仅本机/内网访问",
-                    )
     except Exception as e:
         add("info", "端口扫描失败", str(e)[:120])
 

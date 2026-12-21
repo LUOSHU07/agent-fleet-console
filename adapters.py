@@ -74,29 +74,11 @@ def adapter_generic_sqlite(path: str, **cfg: Any) -> dict:
 
 
 def adapter_process_watch(name_pattern: str = "python", **cfg: Any) -> dict:
-    """进程型 Agent：只看进程是否在跑。"""
-    import re
-    import subprocess
-
+    """进程型 Agent：只看进程是否在跑（跨平台探测见 platform_probe）。"""
     try:
-        r = subprocess.run(
-            [
-                "powershell",
-                "-NoProfile",
-                "-Command",
-                f"Get-Process | Where-Object {{ $_.ProcessName -match '{name_pattern}' }} | "
-                "Select-Object Id,ProcessName,CPU,WorkingSet64 | ConvertTo-Json -Compress",
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=8,
-        )
-        raw = (r.stdout or "").strip()
-        data = json.loads(raw) if raw else []
-        if isinstance(data, dict):
-            data = [data]
+        import platform_probe
+
+        data = platform_probe.scan_process_watch(name_pattern)
         mem = sum((p.get("WorkingSet64") or 0) for p in data) / 1024 / 1024
         return {
             "kind": "process",

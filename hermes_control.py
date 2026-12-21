@@ -47,12 +47,25 @@ _IDENTIFY_TTL = 120.0
 
 
 def _pipe_name(home: Path) -> str:
-    h = hashlib.sha256(os.path.normcase(os.path.abspath(home)).encode("utf-8")).hexdigest()[:16]
-    return rf"\\.\pipe\hermes-gateway-{h}"
+    """控制管道路径（Windows 命名管道；POSIX 由 platform_probe 返回占位路径）。"""
+    try:
+        import platform_probe
+
+        return platform_probe.gateway_pipe_path(home)
+    except Exception:
+        h = hashlib.sha256(os.path.normcase(os.path.abspath(home)).encode("utf-8")).hexdigest()[:16]
+        return rf"\\.\pipe\hermes-gateway-{h}"
 
 
 def _pipe_exchange(verb: str, params: dict[str, Any] | None = None, timeout: float = 5.0) -> dict[str, Any]:
     """控制管道一问一答（一个 JSON 行进、一个 JSON 行出）。失败返回 {"_error": ...}，绝不抛异常。"""
+    try:
+        import platform_probe
+
+        if not platform_probe.pipe_transport_supported():
+            return {"_error": "Hermes gateway 控制管道（命名管道）仅支持 Windows，当前平台不可用"}
+    except Exception:
+        pass
     try:
         import _winapi
     except ImportError as e:

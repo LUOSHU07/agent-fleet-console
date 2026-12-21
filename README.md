@@ -18,18 +18,24 @@
 
 ## 快速开始
 
-要求 Python 3.10+（Windows）。
+要求 Python 3.10+。Windows 为完整功能平台；macOS/Linux 可运行状态诊断（进程、监听端口、权限位探测），Hermes 审批控制管道（Windows 命名管道）仅 Windows 可用。
 
 ```powershell
 # 1) 配置数据源路径（可选；缺省则用内置探测回退）
 Copy-Item config.example.json config.json
-# 编辑 config.json：把 <USERNAME> 换成你的 Windows 用户名，按需调整各 Agent 路径
+# 编辑 config.json：把 <USERNAME> 换成你的用户名，按需调整各 Agent 路径
 
-# 2) 启动
+# 2) 一次性状态诊断（不启动服务，适合 agent / 脚本）
+python diagnose.py
+python diagnose.py --json
+
+# 3) 启动完整控制台
 python server_v3.py
 # 或
 powershell -File start.ps1
 ```
+
+Agent 接入方式见 `SKILL.md`。
 
 打开 http://127.0.0.1:8788/ （`localhost` / `[::1]` 亦可）。
 
@@ -51,6 +57,7 @@ powershell -File start.ps1
 ## 测试
 
 ```powershell
+python test_platform_probe.py   # 跨平台探测适配层（进程 / ACL / 端口 / 管道路径）
 python test_agent_registry.py   # 注册表/自动发现/API 端点识别
 python test_approve_endpoint.py # 审批写端点 HTTP 层（进程内 8799 实例）
 python test_hermes_control.py   # Hermes 控制管道客户端（故障注入/降级）
@@ -59,12 +66,15 @@ python test_hermes_control.py   # Hermes 控制管道客户端（故障注入/�
 ## 目录结构
 
 ```
-server_v3.py            后端（快照、各数据源采集、审批写端点、SSE）
-index.html              前端单页
-agents.json             可发现 Agent 目录
-config.example.json     配置模板（复制为 config.json 使用）
-adapters.py             Agent 数据源适配器
-hermes_control.py       Hermes 网关控制管道客户端
-start.ps1 / watchdog.ps1   启动与看门狗脚本
-test_*.py               单元测试
+SKILL.md                 Agent 技能入口（状态诊断）
+server_v3.py             后端（快照、各数据源采集、审批写端点、SSE）
+diagnose.py              一次性状态诊断 CLI（--json / --full）
+platform_probe.py        跨平台探测适配层（进程 / ACL / 监听端口 / 命名管道）
+index.html               前端单页
+agents.json              可发现 Agent 目录
+config.example.json      配置模板（复制为 config.json 使用）
+adapters.py              Agent 数据源适配器
+hermes_control.py        Hermes 网关控制管道客户端
+start.ps1 / watchdog.ps1 启动与看门狗脚本
+test_*.py                单元测试
 ```
