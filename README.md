@@ -78,3 +78,7 @@ hermes_control.py        Hermes 网关控制管道客户端
 start.ps1 / watchdog.ps1 启动与看门狗脚本
 test_*.py                单元测试
 ```
+
+## 许可证
+
+木兰宽松许可证第 2 版（Mulan PSL v2），见 [LICENSE](LICENSE)。
